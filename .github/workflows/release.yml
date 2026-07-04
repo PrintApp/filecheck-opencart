@@ -1,0 +1,40 @@
+name: Build and publish release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install zip utility
+        run: sudo apt-get update && sudo apt-get install -y zip
+
+      - name: Make build script executable
+        run: chmod +x build.sh
+
+      - name: Build OC3 and OC4 installation zips
+        run: ./build.sh
+
+      - name: Verify release assets exist
+        run: |
+          test -f dist/filecheck-oc3.ocmod.zip
+          test -f dist/filecheck-oc4.ocmod.zip
+          ls -lh dist
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/filecheck-oc3.ocmod.zip
+            dist/filecheck-oc4.ocmod.zip
+          generate_release_notes: true

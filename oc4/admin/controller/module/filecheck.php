@@ -434,11 +434,14 @@ class Filecheck extends \Opencart\System\Engine\Controller {
             $r = $api->getJob($job['job_id']);
             if (!$r['success']) continue;
             foreach ((array)($r['body']['runs'] ?? []) as $run) {
-                if (empty($run['id']) || empty($run['hasOutput'])) continue;
-                $src      = $run['source']['name'] ?? '';
+                // downloadUrl is the file to fulfil (the corrected file, else
+                // the upload); it's missing only while the run still processes.
+                if (empty($run['id']) || empty($run['downloadUrl'])) continue;
+                $src      = $run['name'] ?? '';
                 $filename = $src ? basename($src) : ($job['job_id'] . '-' . $run['id'] . '.pdf');
-                $filepath = $secure_dir . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename);
-                $api->downloadRunOutput($job['job_id'], $run['id'], $filepath);
+                // Run id keeps two same-named files in one order apart.
+                $filepath = $secure_dir . time() . '_' . $run['id'] . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename);
+                $api->downloadSignedFile($run['downloadUrl'], $filepath);
             }
         }
         $this->$model_key->markOrderDownloaded($order_id);

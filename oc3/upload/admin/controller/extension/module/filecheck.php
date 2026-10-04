@@ -339,13 +339,16 @@ class ControllerExtensionModuleFilecheck extends Controller {
             $runs = isset($result['body']['runs']) ? $result['body']['runs'] : [];
             foreach ($runs as $run) {
                 $run_id  = isset($run['id']) ? $run['id'] : '';
-                if (empty($run_id) || empty($run['hasOutput'])) continue;
+                // downloadUrl is the file to fulfil (the corrected file, else
+                // the upload); it's missing only while the run still processes.
+                if (empty($run_id) || empty($run['downloadUrl'])) continue;
 
-                $src_name = isset($run['source']['name']) ? $run['source']['name'] : '';
+                $src_name = isset($run['name']) ? $run['name'] : '';
                 $filename = $src_name ? basename($src_name) : ($job['job_id'] . '-' . $run_id . '.pdf');
-                $filepath = $secure_dir . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename);
+                // Run id keeps two same-named files in one order apart.
+                $filepath = $secure_dir . time() . '_' . $run_id . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '_', $filename);
 
-                $api->downloadRunOutput($job['job_id'], $run_id, $filepath);
+                $api->downloadSignedFile($run['downloadUrl'], $filepath);
             }
         }
 

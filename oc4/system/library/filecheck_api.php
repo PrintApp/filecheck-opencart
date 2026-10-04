@@ -132,15 +132,19 @@ class FilecheckApi {
         ];
     }
 
-    public function downloadRunOutput($job_id, $run_id, $local_path) {
-        $url = $this->api_url . '/jobs/' . rawurlencode($job_id) . '/runs/' . rawurlencode($run_id) . '/output';
+    /**
+     * Download a run's file from its signed `downloadUrl` (from getJob's
+     * runs) to a local path. No Authorization header: the URL is presigned,
+     * and storage rejects a request that carries both.
+     * Returns true on success, or an error message string on failure.
+     */
+    public function downloadSignedFile($url, $local_path) {
         $fp  = fopen($local_path, 'wb');
         if (!$fp) return 'Could not open local file for writing: ' . $local_path;
 
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_FILE           => $fp,
-            CURLOPT_HTTPHEADER     => ['Authorization: Bearer ' . $this->secret_key],
             CURLOPT_TIMEOUT        => 300,
             CURLOPT_SSL_VERIFYPEER => true,
             CURLOPT_FOLLOWLOCATION => true,

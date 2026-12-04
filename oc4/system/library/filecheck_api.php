@@ -95,6 +95,15 @@ class FilecheckApi {
         return $this->request('POST', '/orders/' . rawurlencode((string)$order_id), $payload);
     }
 
+    /**
+     * Signed link to the order on the Filecheck upload page (artwork after
+     * checkout): { url, orderName, status, items }, or null.
+     */
+    public function getUploadLink($order_id) {
+        $r = $this->request('GET', '/orders/' . rawurlencode((string)$order_id) . '/upload-link', null, 10);
+        return ($r['success'] && is_array($r['body']) && !empty($r['body']['url'])) ? $r['body'] : null;
+    }
+
     public function getJob($job_id) {
         return $this->request('GET', '/jobs/' . rawurlencode($job_id) . '?expand=runs');
     }

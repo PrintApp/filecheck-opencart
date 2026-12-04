@@ -104,6 +104,27 @@
                                 <p class="help-block"><?php echo $help_workflow; ?></p>
                             </div>
                         </div>
+
+                        <div class="form-group">
+                            <label class="col-sm-2 control-label"><?php echo $entry_artwork_timing; ?></label>
+                            <div class="col-sm-10">
+                                <select name="module_filecheck_artwork_timing" class="form-control" style="min-width:300px;">
+                                    <?php foreach (['checkout' => $text_timing_checkout, 'either' => $text_timing_either, 'after_order' => $text_timing_after_order] as $tv => $tl) { ?>
+                                        <option value="<?php echo $tv; ?>" <?php echo ($module_filecheck_artwork_timing == $tv) ? 'selected' : ''; ?>><?php echo $tl; ?></option>
+                                    <?php } ?>
+                                </select>
+                                <p class="help-block"><?php echo $help_artwork_timing; ?></p>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="col-sm-2 control-label"><?php echo $entry_upload_email; ?></label>
+                            <div class="col-sm-10">
+                                <input type="hidden" name="module_filecheck_upload_email" value="0">
+                                <label class="checkbox-inline"><input type="checkbox" name="module_filecheck_upload_email" value="1" <?php echo $module_filecheck_upload_email ? 'checked' : ''; ?>></label>
+                                <p class="help-block"><?php echo $help_upload_email; ?></p>
+                            </div>
+                        </div>
                     </fieldset>
 
                 </form>

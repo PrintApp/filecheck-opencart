@@ -41,5 +41,17 @@
         </div>
     </div>
 
+    <div class="form-group">
+        <label class="col-sm-2 control-label"><?php echo $entry_artwork_timing; ?></label>
+        <div class="col-sm-10">
+            <select name="filecheck_artwork_timing" class="form-control" style="min-width:300px;">
+                <?php foreach (['' => $text_global, 'checkout' => $text_timing_checkout, 'either' => $text_timing_either, 'after_order' => $text_timing_after_order] as $tv => $tl) { ?>
+                    <option value="<?php echo $tv; ?>" <?php echo ((isset($settings['artwork_timing']) ? $settings['artwork_timing'] : '') === $tv) ? 'selected' : ''; ?>><?php echo $tl; ?></option>
+                <?php } ?>
+            </select>
+            <p class="help-block"><?php echo $help_artwork_timing; ?></p>
+        </div>
+    </div>
+
     <input type="hidden" name="filecheck_product_id_loaded" value="<?php echo (int)$product_id; ?>">
 </div>

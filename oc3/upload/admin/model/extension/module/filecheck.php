@@ -23,11 +23,26 @@ class ModelExtensionModuleFilecheck extends Model {
                 KEY `idx_order_id` (`order_id`)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
         ");
+
+        // Artwork after checkout (1.1.0): per-product timing, and which orders
+        // were already sent the upload link email.
+        $col = $this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "filecheck_product` LIKE 'artwork_timing'");
+        if (!$col->num_rows) {
+            $this->db->query("ALTER TABLE `" . DB_PREFIX . "filecheck_product` ADD `artwork_timing` VARCHAR(16) NOT NULL DEFAULT ''");
+        }
+        $this->db->query("
+            CREATE TABLE IF NOT EXISTS `" . DB_PREFIX . "filecheck_order_upload` (
+                `order_id`  INT(11)  NOT NULL,
+                `mailed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`order_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        ");
     }
 
     public function uninstall() {
         $this->db->query("DROP TABLE IF EXISTS `" . DB_PREFIX . "filecheck_product`");
         $this->db->query("DROP TABLE IF EXISTS `" . DB_PREFIX . "filecheck_order_job`");
+        $this->db->query("DROP TABLE IF EXISTS `" . DB_PREFIX . "filecheck_order_upload`");
     }
 
     public function getProductSettings($product_id) {
@@ -35,20 +50,25 @@ class ModelExtensionModuleFilecheck extends Model {
             "SELECT * FROM `" . DB_PREFIX . "filecheck_product`
              WHERE `product_id` = '" . (int)$product_id . "'"
         );
-        return $q->num_rows ? $q->row : ['workflow_id' => 'none', 'connector_id' => ''];
+        $row = $q->num_rows ? $q->row : ['workflow_id' => 'none', 'connector_id' => ''];
+        $row['artwork_timing'] = isset($row['artwork_timing']) ? $row['artwork_timing'] : '';
+        return $row;
     }
 
-    public function saveProductSettings($product_id, $workflow_id, $connector_id) {
+    public function saveProductSettings($product_id, $workflow_id, $connector_id, $artwork_timing = '') {
+        $timing = in_array($artwork_timing, ['checkout', 'either', 'after_order'], true) ? $artwork_timing : '';
         $this->db->query("
             INSERT INTO `" . DB_PREFIX . "filecheck_product`
-                (`product_id`, `workflow_id`, `connector_id`)
+                (`product_id`, `workflow_id`, `connector_id`, `artwork_timing`)
             VALUES
                 ('" . (int)$product_id . "',
                  '" . $this->db->escape($workflow_id) . "',
-                 '" . $this->db->escape($connector_id) . "')
+                 '" . $this->db->escape($connector_id) . "',
+                 '" . $this->db->escape($timing) . "')
             ON DUPLICATE KEY UPDATE
-                `workflow_id`  = '" . $this->db->escape($workflow_id) . "',
-                `connector_id` = '" . $this->db->escape($connector_id) . "'
+                `workflow_id`    = '" . $this->db->escape($workflow_id) . "',
+                `connector_id`   = '" . $this->db->escape($connector_id) . "',
+                `artwork_timing` = '" . $this->db->escape($timing) . "'
         ");
     }
 

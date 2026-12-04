@@ -83,6 +83,7 @@
                 agentId:            cfg.agentId || null,
             };
             if (cfg.connectorId) config.connectorId = cfg.connectorId;
+            if (cfg.artworkTiming) config.artworkTiming = cfg.artworkTiming;
 
             // Resume a previous job if the customer refreshes the page
             var resumeJobId = getStoredJobId();

@@ -105,6 +105,29 @@
                                 <div class="form-text">{{ help_workflow }}</div>
                             </div>
                         </div>
+
+                        <div class="row mb-3">
+                            <label class="col-sm-2 col-form-label">{{ entry_artwork_timing }}</label>
+                            <div class="col-sm-10">
+                                <select name="module_filecheck_artwork_timing" class="form-select" style="max-width:400px;">
+                                    <option value="checkout" {% if module_filecheck_artwork_timing == 'checkout' %}selected{% endif %}>{{ text_timing_checkout }}</option>
+                                    <option value="either" {% if module_filecheck_artwork_timing == 'either' %}selected{% endif %}>{{ text_timing_either }}</option>
+                                    <option value="after_order" {% if module_filecheck_artwork_timing == 'after_order' %}selected{% endif %}>{{ text_timing_after_order }}</option>
+                                </select>
+                                <div class="form-text">{{ help_artwork_timing }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-3">
+                            <label class="col-sm-2 col-form-label">{{ entry_upload_email }}</label>
+                            <div class="col-sm-10">
+                                <input type="hidden" name="module_filecheck_upload_email" value="0">
+                                <div class="form-check form-switch form-switch-lg">
+                                    <input type="checkbox" name="module_filecheck_upload_email" value="1" class="form-check-input" {% if module_filecheck_upload_email %}checked{% endif %}>
+                                </div>
+                                <div class="form-text">{{ help_upload_email }}</div>
+                            </div>
+                        </div>
                     </fieldset>
 
                 </form>

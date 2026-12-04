@@ -38,5 +38,18 @@
         </div>
     </div>
 
+    <div class="row mb-3">
+        <label class="col-sm-2 col-form-label">{{ entry_artwork_timing }}</label>
+        <div class="col-sm-10">
+            <select name="filecheck_artwork_timing" class="form-select" style="max-width:400px;">
+                <option value="" {% if not settings.artwork_timing %}selected{% endif %}>{{ text_global }}</option>
+                <option value="checkout" {% if settings.artwork_timing == 'checkout' %}selected{% endif %}>{{ text_timing_checkout }}</option>
+                <option value="either" {% if settings.artwork_timing == 'either' %}selected{% endif %}>{{ text_timing_either }}</option>
+                <option value="after_order" {% if settings.artwork_timing == 'after_order' %}selected{% endif %}>{{ text_timing_after_order }}</option>
+            </select>
+            <div class="form-text">{{ help_artwork_timing }}</div>
+        </div>
+    </div>
+
     <input type="hidden" name="filecheck_product_id_loaded" value="{{ product_id }}">
 </div>

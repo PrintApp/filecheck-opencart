@@ -20,7 +20,9 @@ class ControllerExtensionModuleFilecheck extends Controller {
             'filecheck_order_info',
             'filecheck_footer',
             'filecheck_order_add',
-            'filecheck_order_edit'
+            'filecheck_order_edit',
+            'filecheck_order_history',
+            'filecheck_account_order_info'
         ];
         $need_reinstall = false;
         foreach ($expected_events as $code) {
@@ -77,12 +79,18 @@ class ControllerExtensionModuleFilecheck extends Controller {
         $data['cancel']   = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=module', true);
         $data['ajax_url'] = $this->url->link('extension/module/filecheck/ajaxTestConnection', 'user_token=' . $this->session->data['user_token'], true);
 
-        foreach (['publishable_key', 'secret_key', 'agent_id', 'api_url', 'default_workflow_id', 'status'] as $key) {
+        foreach (['publishable_key', 'secret_key', 'agent_id', 'api_url', 'default_workflow_id', 'status', 'artwork_timing', 'upload_email'] as $key) {
             $full_key         = $this->code . '_' . $key;
             $data[$full_key]  = $this->request->post[$full_key] ?? ($s[$full_key] ?? '');
         }
         if (empty($data[$this->code . '_api_url'])) {
             $data[$this->code . '_api_url'] = 'https://api.filecheck.io';
+        }
+        if (empty($data[$this->code . '_artwork_timing'])) {
+            $data[$this->code . '_artwork_timing'] = 'checkout';
+        }
+        if (!isset($s[$this->code . '_upload_email']) && !isset($this->request->post[$this->code . '_upload_email'])) {
+            $data[$this->code . '_upload_email'] = '1';
         }
 
         $data['workflows']     = $workflows;
@@ -213,9 +221,10 @@ class ControllerExtensionModuleFilecheck extends Controller {
 
         $workflow_id  = isset($this->request->post['filecheck_workflow_id'])  ? $this->request->post['filecheck_workflow_id']  : (isset($data['filecheck_workflow_id']) ? $data['filecheck_workflow_id'] : 'none');
         $connector_id = isset($this->request->post['filecheck_connector_id']) ? $this->request->post['filecheck_connector_id'] : (isset($data['filecheck_connector_id']) ? $data['filecheck_connector_id'] : '');
+        $timing       = isset($this->request->post['filecheck_artwork_timing']) ? $this->request->post['filecheck_artwork_timing'] : (isset($data['filecheck_artwork_timing']) ? $data['filecheck_artwork_timing'] : '');
 
         $this->load->model('extension/module/filecheck');
-        $this->model_extension_module_filecheck->saveProductSettings($product_id, $workflow_id, $connector_id);
+        $this->model_extension_module_filecheck->saveProductSettings($product_id, $workflow_id, $connector_id, (string)$timing);
     }
 
     // ── Event: save product settings after product edit ───────────────────────
@@ -232,9 +241,10 @@ class ControllerExtensionModuleFilecheck extends Controller {
 
         $workflow_id  = isset($this->request->post['filecheck_workflow_id'])  ? $this->request->post['filecheck_workflow_id']  : (isset($data['filecheck_workflow_id']) ? $data['filecheck_workflow_id'] : 'none');
         $connector_id = isset($this->request->post['filecheck_connector_id']) ? $this->request->post['filecheck_connector_id'] : (isset($data['filecheck_connector_id']) ? $data['filecheck_connector_id'] : '');
+        $timing       = isset($this->request->post['filecheck_artwork_timing']) ? $this->request->post['filecheck_artwork_timing'] : (isset($data['filecheck_artwork_timing']) ? $data['filecheck_artwork_timing'] : '');
 
         $this->load->model('extension/module/filecheck');
-        $this->model_extension_module_filecheck->saveProductSettings($product_id, $workflow_id, $connector_id);
+        $this->model_extension_module_filecheck->saveProductSettings($product_id, $workflow_id, $connector_id, (string)$timing);
     }
 
     // ── Event: sync order status change to Filecheck API (admin) ─────────────
@@ -370,7 +380,9 @@ class ControllerExtensionModuleFilecheck extends Controller {
             'filecheck_order_info',
             'filecheck_footer',
             'filecheck_order_add',
-            'filecheck_order_edit'
+            'filecheck_order_edit',
+            'filecheck_order_history',
+            'filecheck_account_order_info'
         ] as $code) {
             $this->model_setting_event->deleteEventByCode($code);
         }
@@ -385,6 +397,10 @@ class ControllerExtensionModuleFilecheck extends Controller {
         $this->model_setting_event->addEvent('filecheck_footer',         'catalog/view/common/footer/after',                      'extension/module/filecheck/eventInjectFooter');
         $this->model_setting_event->addEvent('filecheck_order_add',      'catalog/model/checkout/order/addOrder/after',           'extension/module/filecheck/eventOrderAdd');
         $this->model_setting_event->addEvent('filecheck_order_edit',     'catalog/model/checkout/order/editOrder/after',          'extension/module/filecheck/eventOrderEdit');
+        // Artwork after checkout: email the upload link once the order is
+        // confirmed, and show it on the customer's order page.
+        $this->model_setting_event->addEvent('filecheck_order_history',  'catalog/model/checkout/order/addOrderHistory/after',    'extension/module/filecheck/eventOrderHistory');
+        $this->model_setting_event->addEvent('filecheck_account_order_info', 'catalog/view/account/order_info/after',             'extension/module/filecheck/eventAccountOrderInfo');
     }
 
     public function uninstall() {
@@ -396,7 +412,9 @@ class ControllerExtensionModuleFilecheck extends Controller {
             'filecheck_order_info',
             'filecheck_footer',
             'filecheck_order_add',
-            'filecheck_order_edit'
+            'filecheck_order_edit',
+            'filecheck_order_history',
+            'filecheck_account_order_info'
         ] as $code) {
             $this->model_setting_event->deleteEventByCode($code);
         }

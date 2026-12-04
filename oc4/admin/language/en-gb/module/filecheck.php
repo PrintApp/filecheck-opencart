@@ -33,3 +33,12 @@ $_['help_workflow']           = 'Default workflow applied to products that use t
 
 $_['error_permission']        = 'You do not have permission to modify Filecheck settings.';
 $_['error_keys_required']     = 'Both Publishable Key and Secret Key are required.';
+
+// Artwork after checkout
+$_['entry_artwork_timing']    = 'When to Collect Artwork';
+$_['text_timing_checkout']    = 'At checkout (before add to cart)';
+$_['text_timing_either']      = 'Optional, or after checkout';
+$_['text_timing_after_order'] = 'After checkout only';
+$_['help_artwork_timing']     = 'Customers who pay without uploading get a link to your Filecheck upload page. Products can override the default.';
+$_['entry_upload_email']      = 'Upload Link Email';
+$_['help_upload_email']       = 'Once an order that still needs artwork is confirmed, email the customer an "Upload your artwork" link through your store mail settings. The link also shows on the customer\'s order page.';

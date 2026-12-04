@@ -24,7 +24,9 @@ class Filecheck extends \Opencart\System\Engine\Controller {
             'filecheck_order_add',
             'filecheck_order_edit',
             'filecheck_admin_product_form',
-            'filecheck_admin_order_info'
+            'filecheck_admin_order_info',
+            'filecheck_order_history',
+            'filecheck_account_order_info'
         ];
         $need_reinstall = false;
         foreach ($expected_events as $code) {
@@ -86,12 +88,18 @@ class Filecheck extends \Opencart\System\Engine\Controller {
         $data['cancel']   = $this->url->link('marketplace/extension', 'user_token=' . $this->session->data['user_token'] . '&type=module', true);
         $data['ajax_url'] = $this->url->link($this->route . '.ajaxTestConnection', 'user_token=' . $this->session->data['user_token'], true);
 
-        foreach (['publishable_key', 'secret_key', 'agent_id', 'api_url', 'default_workflow_id', 'status'] as $key) {
+        foreach (['publishable_key', 'secret_key', 'agent_id', 'api_url', 'default_workflow_id', 'status', 'artwork_timing', 'upload_email'] as $key) {
             $full_key        = $this->code . '_' . $key;
             $data[$full_key] = $this->request->post[$full_key] ?? ($s[$full_key] ?? '');
         }
         if (empty($data[$this->code . '_api_url'])) {
             $data[$this->code . '_api_url'] = 'https://api.filecheck.io';
+        }
+        if (empty($data[$this->code . '_artwork_timing'])) {
+            $data[$this->code . '_artwork_timing'] = 'checkout';
+        }
+        if (!isset($s[$this->code . '_upload_email']) && !isset($this->request->post[$this->code . '_upload_email'])) {
+            $data[$this->code . '_upload_email'] = '1';
         }
 
         $data['workflows']     = $workflows;
@@ -220,10 +228,11 @@ class Filecheck extends \Opencart\System\Engine\Controller {
 
         $workflow_id  = $this->request->post['filecheck_workflow_id']  ?? $data['filecheck_workflow_id']  ?? 'none';
         $connector_id = $this->request->post['filecheck_connector_id'] ?? $data['filecheck_connector_id'] ?? '';
+        $timing       = $this->request->post['filecheck_artwork_timing'] ?? $data['filecheck_artwork_timing'] ?? '';
 
         $this->load->model($this->route);
         $model_key = 'model_' . str_replace('/', '_', $this->route);
-        $this->$model_key->saveProductSettings($product_id, $workflow_id, $connector_id);
+        $this->$model_key->saveProductSettings($product_id, $workflow_id, $connector_id, (string)$timing);
     }
 
     // ── Event: save product settings after editProduct ────────────────────────
@@ -247,10 +256,11 @@ class Filecheck extends \Opencart\System\Engine\Controller {
 
         $workflow_id  = $this->request->post['filecheck_workflow_id']  ?? $data['filecheck_workflow_id']  ?? 'none';
         $connector_id = $this->request->post['filecheck_connector_id'] ?? $data['filecheck_connector_id'] ?? '';
+        $timing       = $this->request->post['filecheck_artwork_timing'] ?? $data['filecheck_artwork_timing'] ?? '';
 
         $this->load->model($this->route);
         $model_key = 'model_' . str_replace('/', '_', $this->route);
-        $this->$model_key->saveProductSettings($product_id, $workflow_id, $connector_id);
+        $this->$model_key->saveProductSettings($product_id, $workflow_id, $connector_id, (string)$timing);
     }
 
     // ── Event: sync order status to Filecheck + trigger file download ─────────
@@ -310,6 +320,8 @@ class Filecheck extends \Opencart\System\Engine\Controller {
             'filecheck_order_edit',
             'filecheck_admin_product_form',
             'filecheck_admin_order_info',
+            'filecheck_order_history',
+            'filecheck_account_order_info',
         ] as $code) {
             $this->model_setting_event->deleteEventByCode($code);
         }
@@ -359,6 +371,24 @@ class Filecheck extends \Opencart\System\Engine\Controller {
             'description' => 'Filecheck Save order job mappings after order edit',
             'trigger'     => 'catalog/model/checkout/order.editOrder/after',
             'action'      => 'extension/filecheck/module/filecheck.eventOrderEdit',
+            'status'      => true,
+            'sort_order'  => 0,
+        ]);
+        // Artwork after checkout: email the upload link once the order is
+        // confirmed, and show it on the customer's order page.
+        $this->model_setting_event->addEvent([
+            'code'        => 'filecheck_order_history',
+            'description' => 'Filecheck Send upload link once the order is confirmed',
+            'trigger'     => 'catalog/model/checkout/order.addHistory/after',
+            'action'      => 'extension/filecheck/module/filecheck.eventOrderHistory',
+            'status'      => true,
+            'sort_order'  => 0,
+        ]);
+        $this->model_setting_event->addEvent([
+            'code'        => 'filecheck_account_order_info',
+            'description' => 'Filecheck Show upload link on the customer order page',
+            'trigger'     => 'catalog/view/account/order_info/after',
+            'action'      => 'extension/filecheck/module/filecheck.eventAccountOrderInfo',
             'status'      => true,
             'sort_order'  => 0,
         ]);
